@@ -1,0 +1,43 @@
+#!/bin/bash
+# ---------------------------------------------------------------
+# CS Vuln Demo: 外部公開Webサーバー（足がかり用）
+# ※ 意図的にクレデンシャルを平文で埋め込んでいます（デモ用）
+# ---------------------------------------------------------------
+
+# 「レガシーCI」用のアクセスキー（意図的なハードコード）
+export AWS_ACCESS_KEY_ID="${aws_access_key_id}"
+export AWS_SECRET_ACCESS_KEY="${aws_secret_access_key}"
+export AWS_DEFAULT_REGION="${aws_region}"
+
+# OS 脆弱性を残すため自動更新を停止
+systemctl disable --now unattended-upgrades.service apt-daily.timer apt-daily-upgrade.timer || true
+systemctl mask unattended-upgrades.service || true
+
+# ディスク上にもクレデンシャルを残す（シークレットスキャン検出用）
+mkdir -p /home/ubuntu/.aws /opt/app
+cat > /home/ubuntu/.aws/credentials <<EOF
+[default]
+aws_access_key_id = ${aws_access_key_id}
+aws_secret_access_key = ${aws_secret_access_key}
+EOF
+cat > /home/ubuntu/.aws/config <<EOF
+[default]
+region = ${aws_region}
+EOF
+chown -R ubuntu:ubuntu /home/ubuntu/.aws
+chmod 644 /home/ubuntu/.aws/credentials
+
+cat > /opt/app/.env <<EOF
+APP_ENV=production
+AWS_ACCESS_KEY_ID=${aws_access_key_id}
+AWS_SECRET_ACCESS_KEY=${aws_secret_access_key}
+DB_PASSWORD=P@ssw0rd123!
+EOF
+chmod 644 /opt/app/.env
+
+# 脆弱なWebアプリ（ECSと同じイメージ）を起動
+# ※ apt-get update はインデックス更新のみ（既存パッケージは更新しない）
+apt-get update -y
+DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends docker.io
+systemctl enable --now docker
+docker run -d --restart always --name vuln-web -p 80:80 ${container_image}
