@@ -16,6 +16,16 @@
 ## 事前準備
 
 - Terraform 1.6.6（`required_version` で固定）、AWS CLI v2、Docker、git
+- root 以外のユーザーで実行する場合は、Docker を sudo なしで使えるようにしておきます（`apply` 中に ECR へイメージを push するため。未設定だと `docker.sock: permission denied` で失敗します）
+
+  ```bash
+  sudo systemctl enable --now docker
+  sudo usermod -aG docker $USER
+  newgrp docker   # または再ログイン
+  docker ps       # permission denied が出なければ OK
+  ```
+
+  失敗後に設定した場合は、再度 `terraform apply` すると `module.ecs.null_resource.vulnweb01` だけが作り直されます（1 to add, 1 to destroy）
 - AWS CLI のプロファイル（例: `aws configure --profile terraform` → `export AWS_PROFILE=terraform`）
   - Terraform 本体・S3 backend・ECR への push はすべてこのプロファイルの認証情報を使います
 - tfstate 用の S3 バケット。名前は全アカウント共通で一意なので、アカウントIDを付けて作成し、`terraform init` 時に指定します（`backend.tf` には書きません）
