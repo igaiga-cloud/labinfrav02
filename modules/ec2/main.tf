@@ -156,6 +156,13 @@ resource "aws_iam_role_policy_attachment" "web_ec2_ssm_core" {
   policy_arn = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
 }
 
+# ECS タスクロールと同じ高権限ポリシー（ssm:* / ec2:* / ecs:* / ecr:* / iam:PassRole など）
+#  → EC2 侵害時にも ECS と同等の権限昇格リスクを持たせる
+resource "aws_iam_role_policy_attachment" "web_ec2_ecs_deploy" {
+  role       = aws_iam_role.web_ec2_role.name
+  policy_arn = var.ecs_deploy_policy_arn
+}
+
 resource "aws_iam_instance_profile" "web_ec2_profile" {
   name = "cs-vuln-web-ec2-profile"
   role = aws_iam_role.web_ec2_role.name

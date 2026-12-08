@@ -30,6 +30,9 @@ module "ec2" {
   ec2_ami_id       = var.ec2_ami_id
   ami_name_pattern = var.ec2_ami_name_pattern
   container_image  = "prex55/vuln_fshare:latest"
+
+  # ECS タスクロールと同じ高権限ポリシーを EC2 ロールにも付与
+  ecs_deploy_policy_arn = module.ecs.ecs_deploy_policy_arn
 }
 
 # 公開S3バケット（機微データ入り）

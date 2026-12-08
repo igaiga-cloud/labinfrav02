@@ -36,3 +36,8 @@ variable "container_image" {
   description = "EC2 上で動かす脆弱Webアプリのイメージ"
   type        = string
 }
+
+variable "ecs_deploy_policy_arn" {
+  description = "EC2 ロールにも付与する ECS と同じ高権限ポリシー（ecs-deploy-policy）の ARN"
+  type        = string
+}

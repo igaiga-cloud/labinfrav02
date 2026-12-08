@@ -8,7 +8,7 @@
 |---|---|---|
 | network | VPC / パブリックサブネット x2 | 既存のまま |
 | ecs | Fargate + ALB + ECR | 既存のまま（過剰権限のタスクロール、ec2-admin プロファイル） |
-| ec2 | EC2 x2（`nosensor` / `sensor`）t3.micro | 22/80 を全公開、IMDSv1、S3FullAccess、user-data とディスクにアクセスキー、古い AMI、EBS 非暗号化。2台とも SSM 管理 |
+| ec2 | EC2 x2（`nosensor` / `sensor`）t3.micro | 22/80 を全公開、IMDSv1、S3FullAccess、ECS と同じ `ecs-deploy-policy`（ssm:\*/ec2:\*/iam:PassRole 等）、user-data とディスクにアクセスキー、古い AMI、EBS 非暗号化。2台とも SSM 管理 |
 | s3 | 公開バケット | Block Public Access 無効、匿名で読み取り可、ダミーの個人情報 |
 | lambda | Lambda + 関数URL | 認証なし（NONE）、機微データ入り S3 を読める、環境変数に平文の値 |
 | rds | MySQL db.t4g.micro | パブリックアクセス、3306 を全公開、非暗号化、バックアップなし、ユーザー名 admin |
