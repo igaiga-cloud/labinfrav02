@@ -12,6 +12,7 @@
 | s3 | 公開バケット | Block Public Access 無効、匿名で読み取り可、ダミーの個人情報 |
 | lambda | Lambda + 関数URL | 認証なし（NONE）、機微データ入り S3 を読める、環境変数に平文の値 |
 | rds | MySQL db.t4g.micro | パブリックアクセス、3306 を全公開、非暗号化、バックアップなし、ユーザー名 admin |
+| eks（任意） | EKS クラスタ + Fargate / EC2 ノード | 既定では作らない（`eks_mode`）。API エンドポイントを全公開、EC2 ノードにパブリック IP。センサーは入れない |
 
 ## 事前準備
 
@@ -58,6 +59,29 @@ terraform output web_ec2_instances   # 各EC2のID / IP / SSM接続コマンド
 
 2台とも SSM マネージドノードです（Fleet Manager に表示され、`aws ssm start-session` で接続できます）。
 センサーは FCS の機能で `CS-Vuln-Web-EC2-Sensor`（タグ `FalconSensor=install-via-fcs`）にだけ導入してください。
+
+## EKS シナリオ（任意）
+
+`terraform.tfvars` で `eks_mode` を指定したときだけ作成します（既定 `none` = 作らない）。
+
+| eks_mode | 作成されるもの |
+|---|---|
+| `fargate` | クラスタ、Fargate プロファイル（`vuln-fargate` / CoreDNS / `falcon-system` / `falcon-kac` / `falcon-image-analyzer`）、プライベートサブネット x2 + NAT Gateway |
+| `ec2` | クラスタ、マネージドノードグループ（t3.medium x1、パブリックサブネット） |
+| `hybrid` | 両方。Fargate プロファイルは `vuln-fargate` のみ（CoreDNS と Falcon は EC2 ノード） |
+
+```bash
+echo 'eks_mode = "fargate"' >> terraform.tfvars   # 既に行があれば書き換える
+terraform apply
+$(terraform output -raw eks_update_kubeconfig_command)
+kubectl apply -f k8s/vuln-fargate.yaml            # ec2 は k8s/vuln-ec2.yaml、hybrid は両方
+kubectl -n vuln-fargate port-forward svc/vuln-web 8080:80
+```
+
+- 料金の目安: クラスタ $0.10/時（約 $2.4/日）+ NAT（fargate / hybrid）+ ノード（ec2 / hybrid）。使い終わったら `eks_mode = "none"` にして `terraform apply` すると EKS だけ削除されます
+- Service `type: LoadBalancer` は使いません（作られる ELB が Terraform 管理外になり destroy が止まるため）。アクセスは `kubectl port-forward`
+- センサー（fargate: Container Sensor / ec2: Node Sensor / hybrid: 両方）は Terraform の外で Helm 等で導入します
+- 詳細は構築手順書の付録 H を参照
 
 ## 削除
 

@@ -36,3 +36,15 @@ output "rds_password" {
   sensitive = true
 }
 
+
+output "eks_cluster_name" {
+  value = var.eks_mode == "none" ? null : module.eks[0].cluster_name
+}
+
+output "eks_update_kubeconfig_command" {
+  value = var.eks_mode == "none" ? null : module.eks[0].update_kubeconfig_command
+}
+
+output "eks_app_namespaces" {
+  value = var.eks_mode == "none" ? null : module.eks[0].app_namespaces
+}

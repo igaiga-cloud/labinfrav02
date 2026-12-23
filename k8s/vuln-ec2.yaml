@@ -1,0 +1,47 @@
+# 脆弱アプリ（EC2 と同じ prex55/vuln_fshare）を EKS の ec2 側に置くマニフェスト
+#   kubectl apply -f k8s/vuln-ec2.yaml
+# vuln-ec2 namespace は Fargate プロファイルの対象外なので EC2 ノードに置かれる
+# Service は ClusterIP（type: LoadBalancer は使わない。ELB が Terraform 管理外になり destroy が止まるため）
+# アクセスは kubectl -n vuln-ec2 port-forward svc/vuln-web 8080:80 → http://localhost:8080
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: vuln-ec2
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vuln-web
+  namespace: vuln-ec2
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: vuln-web
+  template:
+    metadata:
+      labels:
+        app: vuln-web
+    spec:
+      containers:
+        - name: vuln-web
+          image: prex55/vuln_fshare:latest
+          ports:
+            - containerPort: 80
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: vuln-web
+  namespace: vuln-ec2
+spec:
+  type: ClusterIP
+  selector:
+    app: vuln-web
+  ports:
+    - port: 80
+      targetPort: 80

@@ -67,3 +67,44 @@ variable "enable_rds" {
   type        = bool
   default     = true
 }
+
+# --- EKS シナリオ（任意） ----------------------------------------------------
+variable "eks_mode" {
+  description = "EKS シナリオ: none（作らない）/ fargate（Fargate 単体）/ ec2（EC2 ノード単体）/ hybrid（両方）"
+  type        = string
+  default     = "none"
+
+  validation {
+    condition     = contains(["none", "fargate", "ec2", "hybrid"], var.eks_mode)
+    error_message = "eks_mode は none / fargate / ec2 / hybrid のいずれかを指定してください。"
+  }
+}
+
+variable "eks_kubernetes_version" {
+  description = "EKS の Kubernetes バージョン（null なら作成時点の EKS 既定）"
+  type        = string
+  default     = null
+}
+
+variable "eks_node_instance_type" {
+  description = "EC2 ノードのインスタンスタイプ（ec2 / hybrid）"
+  type        = string
+  default     = "t3.medium"
+}
+
+variable "eks_node_count" {
+  description = "EC2 ノードの台数（ec2 / hybrid）"
+  type        = number
+  default     = 1
+}
+
+variable "eks_fargate_sensor_namespaces" {
+  description = "fargate モードで Fargate プロファイルに含める Falcon 用 namespace（最大3つ）"
+  type        = list(string)
+  default     = ["falcon-system", "falcon-kac", "falcon-image-analyzer"]
+
+  validation {
+    condition     = length(var.eks_fargate_sensor_namespaces) <= 3
+    error_message = "Fargate プロファイルのセレクタは5つまでのため、ここは3つ以内にしてください（アプリと CoreDNS で2つ使用）。"
+  }
+}

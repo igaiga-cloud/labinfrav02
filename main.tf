@@ -60,3 +60,18 @@ module "rds" {
   subnet_ids    = module.network.subnet_ids
   exposure_cidr = var.exposure_cidr
 }
+
+# EKS シナリオ（任意。eks_mode = "none" のときは何も作らない）
+module "eks" {
+  source = "./modules/eks"
+  count  = var.eks_mode == "none" ? 0 : 1
+
+  mode                         = var.eks_mode
+  kubernetes_version           = var.eks_kubernetes_version
+  vpc_id                       = module.network.vpc_id
+  igw_route_table_id           = module.network.route_table_id
+  endpoint_public_access_cidrs = [var.exposure_cidr]
+  node_instance_type           = var.eks_node_instance_type
+  node_count                   = var.eks_node_count
+  fargate_sensor_namespaces    = var.eks_fargate_sensor_namespaces
+}

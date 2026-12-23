@@ -9,3 +9,8 @@ output "subnet_ids" {
 output "security_group_id" {
   value = aws_security_group.ecs_sg.id
 }
+
+# EKS 用パブリックサブネットを同じ IGW ルートに関連付けるために出力
+output "route_table_id" {
+  value = aws_route_table.routetable.id
+}
